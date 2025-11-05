@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Analytics Dashboard - Vũ Đức Khánh</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #f7fafc;
+            font-size: 16px;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            padding: 20px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo h2 {
+            color: #1a202c;
+            font-weight: 600;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 40px;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 400;
+            font-size: 15px;
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover {
+            color: #1a202c;
+        }
+
+        /* Dashboard Layout */
+        .dashboard {
+            padding: 100px 24px 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .dashboard-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .dashboard-controls {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .time-filter {
+            padding: 8px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            background: white;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .refresh-btn {
+            padding: 8px 16px;
+            background: #1a202c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #2d3748;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #10b981;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .metric-title {
+            font-size: 14px;
+            color: #718096;
+            font-weight: 500;
+        }
+
+        .metric-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 16px;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+
+        .metric-change {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .metric-change.positive {
+            color: #10b981;
+        }
+
+        .metric-change.negative {
+            color: #ef4444;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chart-btn {
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            color: #4a5568;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .chart-btn.active {
+            background: #1a202c;
+            color: white;
+            border-color: #1a202c;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* AI Insights */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .insights-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .insights-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .insights-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .insights-title i {
+            color: #8b5cf6;
+        }
+
+        .generate-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #8b5cf6, #a855f7);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .insights-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .insight-item {
+            padding: 20px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border-left: 4px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        .insight-item:hover {
+            background: #f1f5f9;
+            transform: translateX(4px);
+        }
+
+        .insight-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .insight-category {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .insight-category.performance {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .insight-category.conversion {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .insight-category.opportunity {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .insight-score {
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .insight-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #4a5568;
+            margin-bottom: 16px;
+        }
+
+        .insight-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn.primary {
+            background: #1a202c;
+            color: white;
+        }
+
+        .action-btn.primary:hover {
+            background: #2d3748;
+        }
+
+        .action-btn.secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .action-btn.secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .generating {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: #8b5cf6;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .generating i {
+            margin-right: 8px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .error-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #4a5568;
+        }
+
+        .error-state h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 12px;
+        }
+
+        .error-state p {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 8px;
+        }
+
+        .error-state a {
+            color: #3b82f6;
+            text-decoration: none;
+        }
+
+        .error-state a:hover {
+            text-decoration: underline;
+        }
+
+        /* Data Table */
+        .data-table-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .table-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+        }
+
+        .table-search {
+            padding: 8px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 200px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table th {
+            background: #f7fafc;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        .data-table td {
+            color: #1a202c;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .insights-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                padding: 100px 16px 40px;
+            }
+
+            .dashboard-header {
+                flex-direction: column;
+                gap: 16px;
+                align-items: flex-start;
+            }
+
+            .dashboard-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-menu {
+                display: none;
+            }
+        }
+
+        /* Back Link */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #1a202c;
+            text-decoration: none;
+            font-weight: 500;
+            margin-bottom: 24px;
+            transition: color 0.2s ease;
+        }
+
+        .back-link:hover {
+            color: #4a5568;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <a href="index.html" style="text-decoration: none; color: inherit;">
+                    <h2>Vũ Đức Khánh</h2>
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#skills" class="nav-link">Skills</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#projects" class="nav-link">Projects</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#contact" class="nav-link">Contact</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="dashboard">
+        <a href="index.html" class="back-link">
+            <i class="fas fa-arrow-left"></i>
+            Back to Portfolio
+        </a>
+
+        <div class="dashboard-header">
+            <h1 class="dashboard-title">Live Analytics Dashboard</h1>
+            <div class="dashboard-controls">
+                <div class="live-indicator">
+                    <div class="live-dot"></div>
+                    Live Data
+                </div>
+                <select class="time-filter" id="timeFilter">
+                    <option value="24h">Last 24 Hours</option>
+                    <option value="7d">Last 7 Days</option>
+                    <option value="30d">Last 30 Days</option>
+                    <option value="90d">Last 90 Days</option>
+                </select>
+                <button class="refresh-btn" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Total Users</span>
+                    <div class="metric-icon" style="background: #3b82f6;">
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+                <div class="metric-value" id="totalUsers">2,847,392</div>
+                <div class="metric-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+12.5%</span>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Active Sessions</span>
+                    <div class="metric-icon" style="background: #10b981;">
+                        <i class="fas fa-eye"></i>
+                    </div>
+                </div>
+                <div class="metric-value" id="activeSessions">45,672</div>
+                <div class="metric-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+8.3%</span>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Conversion Rate</span>
+                    <div class="metric-icon" style="background: #f59e0b;">
+                        <i class="fas fa-percentage"></i>
+                    </div>
+                </div>
+                <div class="metric-value" id="conversionRate">3.24%</div>
+                <div class="metric-change negative">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>-2.1%</span>
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-title">Revenue</span>
+                    <div class="metric-icon" style="background: #8b5cf6;">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                </div>
+                <div class="metric-value" id="revenue">$1,247,583</div>
+                <div class="metric-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>+15.7%</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Traffic Overview</h3>
+                    <div class="chart-controls">
+                        <button class="chart-btn active" onclick="switchChart('traffic', 'line')">Line</button>
+                        <button class="chart-btn" onclick="switchChart('traffic', 'bar')">Bar</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trafficChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">User Demographics</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="demographicsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Insights Section -->
+        <div class="insights-grid">
+            <div class="insights-card">
+                <div class="insights-header">
+                    <h3 class="insights-title">
+                        <i class="fas fa-brain"></i>
+                        AI-Generated Insights
+                    </h3>
+                    <button class="generate-btn" onclick="generateInsights()">
+                        <i class="fas fa-magic"></i>
+                        Generate New Insights
+                    </button>
+                </div>
+                <div class="insights-content" id="insightsContent">
+                    <div class="insight-item">
+                        <div class="insight-header">
+                            <div class="insight-category performance">Performance</div>
+                            <div class="insight-score">85%</div>
+                        </div>
+                        <div class="insight-text">
+                            <strong>Traffic Peak Analysis:</strong> Your traffic shows a consistent peak between 12:00-16:00. Consider scheduling important content releases during this window to maximize engagement.
+                        </div>
+                        <div class="insight-actions">
+                            <button class="action-btn primary">Implement</button>
+                            <button class="action-btn secondary">Learn More</button>
+                        </div>
+                    </div>
+
+                    <div class="insight-item">
+                        <div class="insight-header">
+                            <div class="insight-category conversion">Conversion</div>
+                            <div class="insight-score">72%</div>
+                        </div>
+                        <div class="insight-text">
+                            <strong>Bounce Rate Optimization:</strong> The /help page has a 52.1% bounce rate. Users are leaving quickly, suggesting content needs improvement or better navigation.
+                        </div>
+                        <div class="insight-actions">
+                            <button class="action-btn primary">Optimize</button>
+                            <button class="action-btn secondary">View Details</button>
+                        </div>
+                    </div>
+
+                    <div class="insight-item">
+                        <div class="insight-header">
+                            <div class="insight-category opportunity">Opportunity</div>
+                            <div class="insight-score">91%</div>
+                        </div>
+                        <div class="insight-text">
+                            <strong>Mobile Optimization:</strong> 40% of users are on mobile devices, but conversion rates are lower. Consider mobile-specific UX improvements to capture this segment.
+                        </div>
+                        <div class="insight-actions">
+                            <button class="action-btn primary">Prioritize</button>
+                            <button class="action-btn secondary">Analyze</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="data-table-card">
+                <div class="table-header">
+                    <h3 class="table-title">Top Performing Pages</h3>
+                    <input type="text" class="table-search" placeholder="Search pages..." id="pageSearch">
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Page</th>
+                            <th>Views</th>
+                            <th>Unique Visitors</th>
+                            <th>Bounce Rate</th>
+                            <th>Avg. Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pagesTable">
+                        <tr>
+                            <td>/dashboard</td>
+                            <td>45,672</td>
+                            <td>38,291</td>
+                            <td>23.4%</td>
+                            <td>2m 34s</td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td>/analytics</td>
+                            <td>32,847</td>
+                            <td>28,156</td>
+                            <td>31.2%</td>
+                            <td>1m 52s</td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td>/reports</td>
+                            <td>28,934</td>
+                            <td>24,567</td>
+                            <td>28.7%</td>
+                            <td>3m 12s</td>
+                            <td><span class="status-badge status-pending">Pending</span></td>
+                        </tr>
+                        <tr>
+                            <td>/settings</td>
+                            <td>15,623</td>
+                            <td>12,891</td>
+                            <td>45.3%</td>
+                            <td>1m 18s</td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td>/help</td>
+                            <td>8,456</td>
+                            <td>7,234</td>
+                            <td>52.1%</td>
+                            <td>45s</td>
+                            <td><span class="status-badge status-inactive">Inactive</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Chart.js Configuration
+        Chart.defaults.font.family = 'Inter, sans-serif';
+        Chart.defaults.color = '#4a5568';
+
+        // Traffic Chart
+        const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+        const trafficChart = new Chart(trafficCtx, {
+            type: 'line',
+            data: {
+                labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                datasets: [{
+                    label: 'Page Views',
+                    data: [1200, 1900, 3000, 5000, 4200, 3800],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }, {
+                    label: 'Unique Visitors',
+                    data: [800, 1200, 2000, 3200, 2800, 2400],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#e2e8f0'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: '#e2e8f0'
+                        }
+                    }
+                }
+            }
+        });
+
+        // Demographics Chart
+        const demographicsCtx = document.getElementById('demographicsChart').getContext('2d');
+        const demographicsChart = new Chart(demographicsCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Desktop', 'Mobile', 'Tablet'],
+                datasets: [{
+                    data: [45, 40, 15],
+                    backgroundColor: [
+                        '#3b82f6',
+                        '#10b981',
+                        '#f59e0b'
+                    ],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    }
+                }
+            }
+        });
+
+        // Chart switching functionality
+        function switchChart(chartId, type) {
+            if (chartId === 'traffic') {
+                trafficChart.config.type = type;
+                trafficChart.update();
+                
+                // Update button states
+                document.querySelectorAll('.chart-btn').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+        }
+
+        // Refresh data functionality
+        function refreshData() {
+            // Simulate data refresh
+            const metrics = ['totalUsers', 'activeSessions', 'conversionRate', 'revenue'];
+            metrics.forEach(metric => {
+                const element = document.getElementById(metric);
+                element.style.opacity = '0.5';
+                setTimeout(() => {
+                    element.style.opacity = '1';
+                }, 500);
+            });
+
+            // Update charts with new data
+            setTimeout(() => {
+                trafficChart.data.datasets[0].data = trafficChart.data.datasets[0].data.map(() => 
+                    Math.floor(Math.random() * 5000) + 1000
+                );
+                trafficChart.data.datasets[1].data = trafficChart.data.datasets[1].data.map(() => 
+                    Math.floor(Math.random() * 3000) + 500
+                );
+                trafficChart.update();
+
+                demographicsChart.data.datasets[0].data = [
+                    Math.floor(Math.random() * 20) + 35,
+                    Math.floor(Math.random() * 20) + 30,
+                    Math.floor(Math.random() * 10) + 10
+                ];
+                demographicsChart.update();
+            }, 1000);
+        }
+
+        // Search functionality
+        document.getElementById('pageSearch').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#pagesTable tr');
+            
+            rows.forEach(row => {
+                const pageName = row.cells[0].textContent.toLowerCase();
+                if (pageName.includes(searchTerm)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+
+        // Auto-refresh every 30 seconds
+        setInterval(refreshData, 30000);
+
+        // Time filter functionality
+        document.getElementById('timeFilter').addEventListener('change', function(e) {
+            const timeRange = e.target.value;
+            console.log('Time range changed to:', timeRange);
+            // Here you would typically fetch new data based on the time range
+            refreshData();
+        });
+
+        // Animate metric values on load
+        function animateMetricValue(elementId, targetValue) {
+            const element = document.getElementById(elementId);
+            const isPercentage = targetValue.includes('%');
+            const isCurrency = targetValue.includes('$');
+            const isNumber = !isNaN(parseFloat(targetValue.replace(/[^\d.]/g, '')));
+            
+            if (isNumber) {
+                const numericValue = parseFloat(targetValue.replace(/[^\d.]/g, ''));
+                let currentValue = 0;
+                const increment = numericValue / 50;
+                const timer = setInterval(() => {
+                    currentValue += increment;
+                    if (currentValue >= numericValue) {
+                        element.textContent = targetValue;
+                        clearInterval(timer);
+                    } else {
+                        if (isCurrency) {
+                            element.textContent = '$' + Math.floor(currentValue).toLocaleString();
+                        } else if (isPercentage) {
+                            element.textContent = currentValue.toFixed(2) + '%';
+                        } else {
+                            element.textContent = Math.floor(currentValue).toLocaleString();
+                        }
+                    }
+                }, 30);
+            }
+        }
+
+        // Gemini API Configuration
+        const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY_HERE'; // Replace with your actual API key
+        // Use the current stable endpoint. You can also use gemini-1.5-flash or gemini-1.5-pro depending on access
+        const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent';
+
+        // Dashboard Data for Analysis
+        function getDashboardData() {
+            return {
+                metrics: {
+                    totalUsers: document.getElementById('totalUsers').textContent,
+                    activeSessions: document.getElementById('activeSessions').textContent,
+                    conversionRate: document.getElementById('conversionRate').textContent,
+                    revenue: document.getElementById('revenue').textContent
+                },
+                trafficData: trafficChart.data.datasets[0].data,
+                demographicsData: demographicsChart.data.datasets[0].data,
+                pagesData: [
+                    { page: '/dashboard', views: 45672, bounceRate: 23.4, avgTime: '2m 34s' },
+                    { page: '/analytics', views: 32847, bounceRate: 31.2, avgTime: '1m 52s' },
+                    { page: '/reports', views: 28934, bounceRate: 28.7, avgTime: '3m 12s' },
+                    { page: '/settings', views: 15623, bounceRate: 45.3, avgTime: '1m 18s' },
+                    { page: '/help', views: 8456, bounceRate: 52.1, avgTime: '45s' }
+                ],
+                timeRange: document.getElementById('timeFilter').value
+            };
+        }
+
+        // Create analysis prompt for Gemini
+        function createAnalysisPrompt(data) {
+            return `As a data analyst, analyze the following dashboard metrics and provide 3 actionable insights:
+
+DASHBOARD METRICS:
+- Total Users: ${data.metrics.totalUsers}
+- Active Sessions: ${data.metrics.activeSessions}
+- Conversion Rate: ${data.metrics.conversionRate}
+- Revenue: ${data.metrics.revenue}
+
+TRAFFIC PATTERNS:
+- Hourly traffic data: ${data.trafficData.join(', ')}
+
+USER DEMOGRAPHICS:
+- Desktop: ${data.demographicsData[0]}%
+- Mobile: ${data.demographicsData[1]}%
+- Tablet: ${data.demographicsData[2]}%
+
+TOP PAGES PERFORMANCE:
+${data.pagesData.map(page => `- ${page.page}: ${page.views} views, ${page.bounceRate}% bounce rate, ${page.avgTime} avg time`).join('\n')}
+
+TIME RANGE: ${data.timeRange}
+
+Please provide exactly 3 insights in this JSON format:
+[
+  {
+    "category": "performance|conversion|opportunity",
+    "title": "Insight Title",
+    "text": "Detailed analysis and recommendation",
+    "score": 85,
+    "actions": ["Primary Action", "Secondary Action"]
+  }
+]
+
+Focus on:
+1. Performance optimization opportunities
+2. Conversion rate improvements
+3. Growth opportunities
+
+Be specific, actionable, and data-driven. Keep insights concise but informative.`;
+        }
+
+        // Call Gemini API to generate insights
+        async function callGeminiAPI(prompt) {
+            try {
+                const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{
+                                text: prompt
+                            }]
+                        }]
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API request failed: ${response.status}`);
+                }
+
+                const data = await response.json();
+                // Defensive parsing: support both text and JSON object returns
+                const candidate = data.candidates && data.candidates[0];
+                if (!candidate) throw new Error('No candidates in response');
+                const parts = candidate.content && candidate.content.parts;
+                if (!parts || !parts.length) throw new Error('No content parts in response');
+                const first = parts[0];
+                // Some responses may use inline JSON in text; others may include structured data
+                return first.text || JSON.stringify(first);
+            } catch (error) {
+                console.error('Gemini API Error:', error);
+                throw error;
+            }
+        }
+
+        // Parse Gemini response and extract insights
+        function parseGeminiResponse(responseText) {
+            try {
+                // Extract JSON from response (handle potential markdown formatting)
+                const jsonMatch = typeof responseText === 'string' ? responseText.match(/\[[\s\S]*\]/) : null;
+                if (jsonMatch) {
+                    const insights = JSON.parse(jsonMatch[0]);
+                    return insights;
+                } else {
+                    // Try to parse if responseText is already JSON-like object string
+                    if (typeof responseText === 'string') {
+                        const maybeObj = JSON.parse(responseText);
+                        if (Array.isArray(maybeObj)) return maybeObj;
+                    }
+                    throw new Error('No valid JSON insights found in response');
+                }
+            } catch (error) {
+                console.error('Error parsing Gemini response:', error);
+                // Fallback to default insights if parsing fails
+                return getFallbackInsights();
+            }
+        }
+
+        // Fallback insights if API fails
+        function getFallbackInsights() {
+            return [
+                {
+                    category: 'performance',
+                    title: 'Traffic Analysis',
+                    text: 'Based on current traffic patterns, consider optimizing content delivery during peak hours to improve user experience.',
+                    score: 78,
+                    actions: ['Optimize', 'Monitor']
+                },
+                {
+                    category: 'conversion',
+                    title: 'Bounce Rate Optimization',
+                    text: 'Several pages show high bounce rates. Focus on improving content quality and user engagement.',
+                    score: 72,
+                    actions: ['Improve', 'Analyze']
+                },
+                {
+                    category: 'opportunity',
+                    title: 'Mobile Experience',
+                    text: 'Mobile users represent a significant portion of traffic. Consider mobile-specific optimizations.',
+                    score: 85,
+                    actions: ['Optimize', 'Test']
+                }
+            ];
+        }
+
+        // Main function to generate insights using Gemini API
+        async function generateInsights() {
+            const insightsContent = document.getElementById('insightsContent');
+            const generateBtn = document.querySelector('.generate-btn');
+            
+            // Check if API key is configured
+            if (!GEMINI_API_KEY || GEMINI_API_KEY === 'AIzaSyALFKPe3PKI-fvhEiGaC5uBGWHrP2GxuF8') {
+                showApiKeyError();
+                return;
+            }
+            
+            // Show generating state
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+            
+            insightsContent.innerHTML = `
+                <div class="generating">
+                    <i class="fas fa-brain fa-spin"></i>
+                    Gemini AI is analyzing your dashboard data and generating insights...
+                </div>
+            `;
+
+            try {
+                // Get current dashboard data
+                const dashboardData = getDashboardData();
+                
+                // Create analysis prompt
+                const prompt = createAnalysisPrompt(dashboardData);
+                
+                // Call Gemini API
+                const response = await callGeminiAPI(prompt);
+                
+                // Parse response
+                const insights = parseGeminiResponse(response);
+                
+                // Render insights
+                renderInsights(insights);
+                
+            } catch (error) {
+                console.error('Error generating insights:', error);
+                showErrorState();
+            } finally {
+                // Reset button
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<i class="fas fa-magic"></i> Generate New Insights';
+            }
+        }
+
+        // Render insights with animation
+        function renderInsights(insights) {
+            const insightsContent = document.getElementById('insightsContent');
+            
+            insightsContent.innerHTML = insights.map(insight => `
+                <div class="insight-item">
+                    <div class="insight-header">
+                        <div class="insight-category ${insight.category}">${insight.category}</div>
+                        <div class="insight-score">${insight.score}%</div>
+                    </div>
+                    <div class="insight-text">
+                        <strong>${insight.title}:</strong> ${insight.text}
+                    </div>
+                    <div class="insight-actions">
+                        <button class="action-btn primary">${insight.actions[0]}</button>
+                        <button class="action-btn secondary">${insight.actions[1]}</button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Add animation to new insights
+            const insightItems = insightsContent.querySelectorAll('.insight-item');
+            insightItems.forEach((item, index) => {
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    item.style.transition = 'all 0.4s ease';
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                }, index * 200);
+            });
+        }
+
+        // Show API key configuration error
+        function showApiKeyError() {
+            const insightsContent = document.getElementById('insightsContent');
+            insightsContent.innerHTML = `
+                <div class="error-state">
+                    <i class="fas fa-key" style="color: #f59e0b; font-size: 24px; margin-bottom: 16px;"></i>
+                    <h4>API Key Required</h4>
+                    <p>To use Gemini AI insights, please configure your API key in the dashboard code.</p>
+                    <p style="font-size: 12px; color: #718096; margin-top: 12px;">
+                        Get your free API key from: <a href="https://makersuite.google.com/app/apikey" target="_blank">Google AI Studio</a>
+                    </p>
+                </div>
+            `;
+        }
+
+        // Show error state
+        function showErrorState() {
+            const insightsContent = document.getElementById('insightsContent');
+            insightsContent.innerHTML = `
+                <div class="error-state">
+                    <i class="fas fa-exclamation-triangle" style="color: #ef4444; font-size: 24px; margin-bottom: 16px;"></i>
+                    <h4>Unable to Generate Insights</h4>
+                    <p>There was an error connecting to the AI service. Please try again later.</p>
+                    <button class="action-btn primary" onclick="generateInsights()" style="margin-top: 12px;">
+                        Try Again
+                    </button>
+                </div>
+            `;
+        }
+
+        // Auto-generate insights every 5 minutes
+        setInterval(generateInsights, 300000);
+
+        // Animate metrics on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                animateMetricValue('totalUsers', '2,847,392');
+                animateMetricValue('activeSessions', '45,672');
+                animateMetricValue('conversionRate', '3.24%');
+                animateMetricValue('revenue', '$1,247,583');
+            }, 500);
+        });
+    </script>
+</body>
+</html>

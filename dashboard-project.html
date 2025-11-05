@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Development - Vũ Đức Khánh</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #ffffff;
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            padding: 20px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo h2 {
+            color: #1a202c;
+            font-weight: 600;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 40px;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 400;
+            font-size: 15px;
+            transition: color 0.2s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: #1a202c;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: -4px;
+            left: 0;
+            background-color: #1a202c;
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Project Detail Styles */
+        .project-detail {
+            padding: 120px 0 80px;
+            background: #ffffff;
+        }
+        
+        .project-header {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        
+        .project-title {
+            font-size: 48px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+        }
+        
+        .project-subtitle {
+            font-size: 20px;
+            color: #4a5568;
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+        
+        .project-meta {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .meta-item {
+            text-align: center;
+        }
+        
+        .meta-label {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 4px;
+        }
+        
+        .meta-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a202c;
+        }
+        
+        .project-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        
+        .content-section {
+            margin-bottom: 60px;
+        }
+        
+        .section-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 24px;
+        }
+        
+        .section-content {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #4a5568;
+            margin-bottom: 24px;
+        }
+        
+        .dashboard-showcase {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 40px;
+            margin: 40px 0;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+        
+        .dashboard-card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .dashboard-card h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 16px;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        
+        .metric {
+            text-align: center;
+            padding: 16px;
+            background: #f7fafc;
+            border-radius: 6px;
+        }
+        
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 4px;
+        }
+        
+        .metric-label {
+            font-size: 12px;
+            color: #718096;
+        }
+        
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 24px 0;
+        }
+        
+        .tech-tag {
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #1a202c;
+            text-decoration: none;
+            font-weight: 500;
+            margin-bottom: 40px;
+            transition: color 0.2s ease;
+        }
+        
+        .back-link:hover {
+            color: #4a5568;
+        }
+        
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin: 40px 0;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        
+        .result-number {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+        
+        .result-description {
+            font-size: 14px;
+            color: #4a5568;
+        }
+
+        /* Footer */
+        .footer {
+            background-color: #1a202c;
+            color: white;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .footer p {
+            font-size: 14px;
+            color: #a0aec0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-menu {
+                position: fixed;
+                left: -100%;
+                top: 80px;
+                flex-direction: column;
+                background-color: white;
+                width: 100%;
+                text-align: center;
+                transition: 0.3s;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                padding: 40px 0;
+                border-top: 1px solid #e2e8f0;
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .nav-menu li {
+                margin: 16px 0;
+            }
+
+            .project-title {
+                font-size: 36px;
+            }
+
+            .project-meta {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 0 16px;
+            }
+
+            .nav-container {
+                padding: 0 16px;
+            }
+
+            .project-header {
+                padding: 0 16px;
+            }
+
+            .project-content {
+                padding: 0 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .project-title {
+                font-size: 28px;
+            }
+
+            .section-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <a href="index.html" style="text-decoration: none; color: inherit;">
+                    <h2>Vũ Đức Khánh</h2>
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#skills" class="nav-link">Skills</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#projects" class="nav-link">Projects</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#contact" class="nav-link">Contact</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="project-detail">
+        <div class="project-header">
+            <a href="index.html" class="back-link">
+                <i class="fas fa-arrow-left"></i>
+                Back to Portfolio
+            </a>
+            
+            <h1 class="project-title">Dashboard Development</h1>
+            <p class="project-subtitle">Building automated dashboards for social listening and business intelligence</p>
+            
+            <div class="project-meta">
+                <div class="meta-item">
+                    <div class="meta-label">Role</div>
+                    <div class="meta-value">Data Analyst</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Duration</div>
+                    <div class="meta-value">2022 - Present</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Company</div>
+                    <div class="meta-value">Signal Clarity & Kompa AI</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="project-content">
+            <div class="content-section">
+                <h2 class="section-title">Project Overview</h2>
+                <p class="section-content">
+                    Developed comprehensive automated dashboards for social listening agencies, transforming raw data into actionable business insights. 
+                    These dashboards streamline reporting processes, reduce manual work by 70%, and provide real-time visibility into social media 
+                    performance, customer sentiment, and business metrics.
+                </p>
+            </div>
+
+            <div class="dashboard-showcase">
+                <h2 class="section-title">Dashboard Features</h2>
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <h4><i class="fas fa-chart-line"></i> Social Listening Dashboard</h4>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <div class="metric-value">2.4M</div>
+                                <div class="metric-label">Mentions</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">85%</div>
+                                <div class="metric-label">Sentiment</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">12K</div>
+                                <div class="metric-label">Engagement</div>
+                            </div>
+                        </div>
+                        <p>Real-time monitoring of brand mentions, sentiment analysis, and engagement metrics across social media platforms.</p>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <h4><i class="fas fa-brain"></i> LLM Analytics Dashboard</h4>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <div class="metric-value">95%</div>
+                                <div class="metric-label">Accuracy</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">3.2s</div>
+                                <div class="metric-label">Response Time</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">1.5M</div>
+                                <div class="metric-label">Data Points</div>
+                            </div>
+                        </div>
+                        <p>AI-powered insights generation using advanced LLM models for automated report creation and analysis.</p>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <h4><i class="fas fa-chart-bar"></i> Business Performance</h4>
+                        <div class="metrics-grid">
+                            <div class="metric">
+                                <div class="metric-value">98%</div>
+                                <div class="metric-label">On-time Delivery</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">15</div>
+                                <div class="metric-label">Active Projects</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-value">4.8</div>
+                                <div class="metric-label">Client Rating</div>
+                            </div>
+                        </div>
+                        <p>Project management and client delivery tracking with automated status updates and performance metrics.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Technical Implementation</h2>
+                <p class="section-content">
+                    Built using modern data visualization tools and automation frameworks to create scalable, maintainable dashboard solutions.
+                </p>
+                
+                <div class="tech-stack">
+                    <span class="tech-tag">Looker Studio</span>
+                    <span class="tech-tag">Streamlit</span>
+                    <span class="tech-tag">Python</span>
+                    <span class="tech-tag">SQL</span>
+                    <span class="tech-tag">Google Data Studio</span>
+                    <span class="tech-tag">API Integration</span>
+                    <span class="tech-tag">Automate Workflows</span>
+                    <span class="tech-tag">Real-time Data</span>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Key Results</h2>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-number">70%</div>
+                        <div class="result-description">Reduction in manual reporting time</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-number">95%</div>
+                        <div class="result-description">Client satisfaction rate</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-number">60%</div>
+                        <div class="result-description">Faster insight generation</div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-number">24/7</div>
+                        <div class="result-description">Real-time monitoring capability</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Impact & Business Value</h2>
+                <p class="section-content">
+                    The automated dashboard system has transformed how social listening agencies deliver insights to clients. By eliminating manual 
+                    report generation and providing real-time data access, teams can focus on strategic analysis rather than data preparation. 
+                    This has resulted in improved client relationships, faster decision-making, and increased operational efficiency.
+                </p>
+                <p class="section-content">
+                    The dashboards serve as a central hub for all social media intelligence, enabling stakeholders to quickly identify trends, 
+                    track campaign performance, and respond to emerging issues in real-time. The integration of LLM models has further enhanced 
+                    the value proposition by providing automated insights and recommendations.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Vũ Đức Khánh. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>

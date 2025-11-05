@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Segmentation with K-means Clustering - Vũ Đức Khánh</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.6;
+            color: #2d3748;
+            background-color: #ffffff;
+            font-size: 16px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Navigation */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            z-index: 1000;
+            padding: 20px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo h2 {
+            color: #1a202c;
+            font-weight: 600;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 40px;
+        }
+
+        .nav-link {
+            text-decoration: none;
+            color: #4a5568;
+            font-weight: 400;
+            font-size: 15px;
+            transition: color 0.2s ease;
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: #1a202c;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 1px;
+            bottom: -4px;
+            left: 0;
+            background-color: #1a202c;
+            transition: width 0.3s ease;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Project Detail Styles */
+        .project-detail {
+            padding: 120px 0 80px;
+            background: #ffffff;
+        }
+        
+        .project-header {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        
+        .project-title {
+            font-size: 48px;
+            font-weight: 700;
+            color: #1a202c;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+        }
+        
+        .project-subtitle {
+            font-size: 20px;
+            color: #4a5568;
+            margin-bottom: 32px;
+            line-height: 1.6;
+        }
+        
+        .project-meta {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+        
+        .meta-item {
+            text-align: center;
+        }
+        
+        .meta-label {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 4px;
+        }
+        
+        .meta-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a202c;
+        }
+        
+        .project-content {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        
+        .content-section {
+            margin-bottom: 60px;
+        }
+        
+        .section-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 24px;
+        }
+        
+        .section-content {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #4a5568;
+            margin-bottom: 24px;
+        }
+        
+        .article-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: #1a202c;
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            margin: 24px 0;
+            transition: all 0.2s ease;
+        }
+        
+        .article-link:hover {
+            background: #2d3748;
+            transform: translateY(-2px);
+        }
+        
+        .clustering-showcase {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 40px;
+            margin: 40px 0;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .cluster-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin: 40px 0;
+        }
+        
+        .cluster-card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .cluster-card h4 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .cluster-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .cluster-0 { background: #3b82f6; }
+        .cluster-1 { background: #10b981; }
+        .cluster-2 { background: #f59e0b; }
+        .cluster-3 { background: #ef4444; }
+        .cluster-4 { background: #8b5cf6; }
+        
+        .cluster-characteristics {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .cluster-characteristics li {
+            padding: 4px 0;
+            color: #4a5568;
+            font-size: 14px;
+            position: relative;
+            padding-left: 16px;
+        }
+        
+        .cluster-characteristics li::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #1a202c;
+            font-weight: bold;
+        }
+        
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 24px 0;
+        }
+        
+        .tech-tag {
+            background: #e0e7ff;
+            color: #3730a3;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: #1a202c;
+            text-decoration: none;
+            font-weight: 500;
+            margin-bottom: 40px;
+            transition: color 0.2s ease;
+        }
+        
+        .back-link:hover {
+            color: #4a5568;
+        }
+        
+        .dataset-info {
+            background: #f0f9ff;
+            border: 1px solid #0ea5e9;
+            border-radius: 8px;
+            padding: 24px;
+            margin: 24px 0;
+        }
+        
+        .dataset-info h4 {
+            color: #0369a1;
+            margin-bottom: 16px;
+            font-size: 18px;
+        }
+        
+        .dataset-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0369a1;
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #0c4a6e;
+        }
+        
+        .methodology-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin: 40px 0;
+        }
+        
+        .methodology-card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            text-align: center;
+        }
+        
+        .methodology-icon {
+            width: 48px;
+            height: 48px;
+            background: #1a202c;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 20px;
+        }
+        
+        .methodology-card h4 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a202c;
+            margin-bottom: 8px;
+        }
+        
+        .methodology-card p {
+            font-size: 14px;
+            color: #4a5568;
+            line-height: 1.5;
+        }
+
+        /* Footer */
+        .footer {
+            background-color: #1a202c;
+            color: white;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        .footer p {
+            font-size: 14px;
+            color: #a0aec0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav-menu {
+                position: fixed;
+                left: -100%;
+                top: 80px;
+                flex-direction: column;
+                background-color: white;
+                width: 100%;
+                text-align: center;
+                transition: 0.3s;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+                padding: 40px 0;
+                border-top: 1px solid #e2e8f0;
+            }
+
+            .nav-menu.active {
+                left: 0;
+            }
+
+            .nav-menu li {
+                margin: 16px 0;
+            }
+
+            .project-title {
+                font-size: 36px;
+            }
+
+            .project-meta {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .cluster-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .methodology-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dataset-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .container {
+                padding: 0 16px;
+            }
+
+            .nav-container {
+                padding: 0 16px;
+            }
+
+            .project-header {
+                padding: 0 16px;
+            }
+
+            .project-content {
+                padding: 0 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .project-title {
+                font-size: 28px;
+            }
+
+            .section-title {
+                font-size: 24px;
+            }
+
+            .dataset-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <a href="index.html" style="text-decoration: none; color: inherit;">
+                    <h2>Vũ Đức Khánh</h2>
+                </a>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="index.html" class="nav-link">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#skills" class="nav-link">Skills</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#projects" class="nav-link">Projects</a>
+                </li>
+                <li class="nav-item">
+                    <a href="index.html#contact" class="nav-link">Contact</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="project-detail">
+        <div class="project-header">
+            <a href="index.html" class="back-link">
+                <i class="fas fa-arrow-left"></i>
+                Back to Portfolio
+            </a>
+            
+            <h1 class="project-title">Customer Segmentation with K-means Clustering</h1>
+            <p class="project-subtitle">Advanced data analysis project using machine learning to segment e-commerce customers</p>
+            
+            <div class="project-meta">
+                <div class="meta-item">
+                    <div class="meta-label">Published</div>
+                    <div class="meta-value">June 24, 2024</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Platform</div>
+                    <div class="meta-value">LinkedIn Article</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Dataset</div>
+                    <div class="meta-value">885,129 Events</div>
+                </div>
+            </div>
+
+            <a href="https://www.linkedin.com/pulse/customer-segmentation-using-k-means-clustering-kh%C3%A1nh-v%C5%A9-ksvfc/?trackingId=FTSI8pJIIRPBAtSDazolrQ%3D%3D" target="_blank" class="article-link">
+                <i class="fab fa-linkedin"></i>
+                Read Full Article on LinkedIn
+            </a>
+        </div>
+
+        <div class="project-content">
+            <div class="content-section">
+                <h2 class="section-title">Project Overview</h2>
+                <p class="section-content">
+                    This comprehensive data analysis project demonstrates the application of K-means clustering for customer segmentation 
+                    using a large-scale e-commerce dataset. The project analyzes 885,129 events from 407,237 unique users over five months, 
+                    transforming raw transactional data into actionable business insights through advanced machine learning techniques.
+                </p>
+            </div>
+
+            <div class="dataset-info">
+                <h4><i class="fas fa-database"></i> Dataset Information</h4>
+                <div class="dataset-stats">
+                    <div class="stat-item">
+                        <div class="stat-value">885,129</div>
+                        <div class="stat-label">Total Events</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">407,237</div>
+                        <div class="stat-label">Unique Users</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">5</div>
+                        <div class="stat-label">Months of Data</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">17</div>
+                        <div class="stat-label">Engineered Features</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Methodology</h2>
+                <div class="methodology-grid">
+                    <div class="methodology-card">
+                        <div class="methodology-icon">
+                            <i class="fas fa-broom"></i>
+                        </div>
+                        <h4>Data Preprocessing</h4>
+                        <p>Handling missing values, removing duplicates, and identifying outliers in the dataset</p>
+                    </div>
+                    <div class="methodology-card">
+                        <div class="methodology-icon">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <h4>Feature Engineering</h4>
+                        <p>Creating 17 meaningful features including RFM analysis, engagement metrics, and behavioral patterns</p>
+                    </div>
+                    <div class="methodology-card">
+                        <div class="methodology-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4>Dimensionality Reduction</h4>
+                        <p>Using PCA to reduce features while maintaining 82% of dataset variance</p>
+                    </div>
+                    <div class="methodology-card">
+                        <div class="methodology-icon">
+                            <i class="fas fa-project-diagram"></i>
+                        </div>
+                        <h4>K-means Clustering</h4>
+                        <p>Determining optimal clusters using Elbow and Silhouette methods, resulting in 5 customer segments</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="clustering-showcase">
+                <h2 class="section-title">Customer Segments Identified</h2>
+                <div class="cluster-grid">
+                    <div class="cluster-card">
+                        <h4>
+                            <div class="cluster-icon cluster-0">0</div>
+                            Casual Visitors
+                        </h4>
+                        <ul class="cluster-characteristics">
+                            <li>Visit only once, no return</li>
+                            <li>Minimal time on website</li>
+                            <li>Weekend visitors</li>
+                            <li>Low engagement</li>
+                        </ul>
+                    </div>
+
+                    <div class="cluster-card">
+                        <h4>
+                            <div class="cluster-icon cluster-1">1</div>
+                            Window Shoppers
+                        </h4>
+                        <ul class="cluster-characteristics">
+                            <li>Extensive product browsing</li>
+                            <li>Longest time on site</li>
+                            <li>Frequent visits</li>
+                            <li>No purchase intent</li>
+                        </ul>
+                    </div>
+
+                    <div class="cluster-card">
+                        <h4>
+                            <div class="cluster-icon cluster-2">2</div>
+                            Leisurely Browsers
+                        </h4>
+                        <ul class="cluster-characteristics">
+                            <li>Weekday visitors</li>
+                            <li>No purchase intent</li>
+                            <li>Single visit only</li>
+                            <li>Entertainment browsing</li>
+                        </ul>
+                    </div>
+
+                    <div class="cluster-card">
+                        <h4>
+                            <div class="cluster-icon cluster-3">3</div>
+                            Intenders with No Purchase
+                        </h4>
+                        <ul class="cluster-characteristics">
+                            <li>High add-to-cart rate</li>
+                            <li>Frequent site visits</li>
+                            <li>Clear purchase intent</li>
+                            <li>Checkout barriers</li>
+                        </ul>
+                    </div>
+
+                    <div class="cluster-card">
+                        <h4>
+                            <div class="cluster-icon cluster-4">4</div>
+                            Loyal Customers
+                        </h4>
+                        <ul class="cluster-characteristics">
+                            <li>High-value purchases</li>
+                            <li>Quick decisions</li>
+                            <li>High conversion rate</li>
+                            <li>Brand loyalty</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Technical Implementation</h2>
+                <p class="section-content">
+                    The project utilized advanced data science techniques including RFM analysis, Principal Component Analysis (PCA), 
+                    and K-means clustering to identify distinct customer segments. Feature engineering played a crucial role in creating 
+                    meaningful variables that capture customer behavior patterns.
+                </p>
+                
+                <div class="tech-stack">
+                    <span class="tech-tag">Python</span>
+                    <span class="tech-tag">Pandas</span>
+                    <span class="tech-tag">NumPy</span>
+                    <span class="tech-tag">Scikit-learn</span>
+                    <span class="tech-tag">K-means Clustering</span>
+                    <span class="tech-tag">PCA</span>
+                    <span class="tech-tag">RFM Analysis</span>
+                    <span class="tech-tag">Data Visualization</span>
+                    <span class="tech-tag">Feature Engineering</span>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Key Insights & Business Impact</h2>
+                <p class="section-content">
+                    The analysis revealed critical insights about customer behavior patterns and identified opportunities for targeted 
+                    marketing strategies. The segmentation showed that while Loyal Customers drive revenue, there are significant 
+                    opportunities to convert Window Shoppers and Intenders through targeted interventions.
+                </p>
+                <p class="section-content">
+                    <strong>Key Findings:</strong>
+                </p>
+                <ul class="section-content" style="margin-left: 20px;">
+                    <li>Loyal Customers make quick purchasing decisions but limited browsing indicates insufficient upsell strategies</li>
+                    <li>Intenders with No Purchase have high add-to-cart rates but low conversion, suggesting checkout barriers</li>
+                    <li>Window Shoppers show strong interest but don't convert, highlighting a gap between interest and purchase intent</li>
+                    <li>Casual Visitors and Leisurely Browsers form a large portion but leave quickly without return intent</li>
+                </ul>
+            </div>
+
+            <div class="content-section">
+                <h2 class="section-title">Strategic Recommendations</h2>
+                <p class="section-content">
+                    Based on the clustering analysis, several strategic recommendations were developed to improve customer engagement 
+                    and conversion rates:
+                </p>
+                <ul class="section-content" style="margin-left: 20px;">
+                    <li><strong>For Casual Visitors:</strong> Implement retargeting campaigns and personalized product recommendations</li>
+                    <li><strong>For Window Shoppers:</strong> Provide detailed product information, social proof, and targeted discounts</li>
+                    <li><strong>For Intenders:</strong> Optimize checkout process, offer multiple payment options, and provide clear policies</li>
+                    <li><strong>For Loyal Customers:</strong> Develop loyalty programs, exclusive benefits, and personalized recommendations</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 Vũ Đức Khánh. All rights reserved.</p>
+        </div>
+    </footer>
+</body>
+</html>
